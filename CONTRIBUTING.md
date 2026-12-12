@@ -61,6 +61,14 @@ uv run mkdocs serve
 
 See [README.md](README.md) for more development details and [TODO.md](TODO.md) for pending tasks.
 
+## Dependency updates
+
+Dependabot proposes updates weekly ([`dependabot.yml`](.github/dependabot.yml)). A minor or
+patch update merges by itself once the required `ci-ok` check passes
+([`dependabot-auto-merge.yml`](.github/workflows/dependabot-auto-merge.yml)); a major update
+waits for a maintainer. Version updates land on `dev`. A security update targets `main` and
+merges there too, so merge `main` back into `dev` afterwards, as for a hotfix below.
+
 ## Releasing
 
 Maintainers only.
