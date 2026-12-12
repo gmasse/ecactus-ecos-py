@@ -1,0 +1,50 @@
+name: Dependabot auto-merge
+
+# A minor or patch update from Dependabot merges by itself once ci-ok, the
+# check the branch ruleset requires, passes; a major one waits for a person.
+#
+# Version updates target dev and wait there for the next release. A security
+# update ignores target-branch and targets main: once this workflow is on main,
+# a minor or patch security update merges into main too as soon as ci-ok
+# passes, and main must then be merged back into dev (see CONTRIBUTING.md).
+# Merging into main publishes nothing; only a published release does.
+#
+# The merge is made with this workflow's token, which starts no workflow: CI
+# does not run again on the merged branch.
+#
+# The squash commit's subject is GitHub's default, Dependabot's title and the
+# pull request's number. Its body is Dependabot's summary alone: the description
+# up to its first update's section ("Updates `…`") or first HTML tag, which
+# keeps a group's table of versions and leaves out the release notes,
+# changelogs and commit lists that Dependabot writes in HTML. Without --body,
+# the repository's setting would put the list of commit messages there.
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    name: Enable auto-merge
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # merges the pull request
+      pull-requests: write # enables auto-merge on the pull request
+    steps:
+      # For a group, the update type is the largest among its updates.
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Merge a minor or patch update once the required check passes
+        if: steps.metadata.outputs.update-type == 'version-update:semver-minor' || steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: |
+          summary=$(gh pr view "$PR_URL" --json body --jq .body | awk '/^(<|Updates `)/ { stop = 1 } !stop')
+          gh pr merge --auto --squash --body "$summary" "$PR_URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}

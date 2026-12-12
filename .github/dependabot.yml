@@ -13,9 +13,15 @@ updates:
     # releases are caught and yanked within days.
     cooldown:
       default-days: 7
+    # Minor and patch updates merge by themselves once ci-ok passes
+    # (dependabot-auto-merge.yml), so production ones come as one pull request.
+    # A major update still comes alone and waits for a person.
     groups:
       dev-dependencies:
         dependency-type: "development"
+      prod-minor-and-patch:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
